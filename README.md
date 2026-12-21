@@ -1,0 +1,56 @@
+# nidin-mcp
+
+Rust workspace for Nidin (`https://order.nidin.shop/`) SDK and upcoming MCP server.
+
+## Crates
+
+- `crates/nidin-sdk`: Async Rust SDK for Nidin shopper v2 API (`https://loctw-service-api.nidin.shop/shopper/v2`).
+
+### Supported APIs
+
+- **Auth / User**
+  - `login_web` / `login_with_phone` (`POST /user/loginWeb`) — automatically stores `MC-API-Token` & `MC-API-User`
+  - `user_info` / `user_info_by_id` (`GET /user/{user_id}/info`)
+  - `favorite_stores` (`GET /user/{user_id}/favorite/store`)
+  - `favorite_addresses` (`GET /user/{user_id}/favorite/address`)
+  - `ordered_addresses` (`GET /user/listOrderedAddress`)
+- **Platform / Brands / Location**
+  - `brands` (`GET /brands`)
+  - `brand_info` (`GET /brand/info`)
+  - `search_brands` (`POST /search/brand`) — supports keyword, coordinates, and city/area filters
+  - `city_area_list` (`GET /platform/cityAreaList`)
+  - `banner_list` (`GET /platform/bannerList`)
+  - `geo_address_list` (`GET /platform/geoAddressList`) — address geocoding to lat/lng
+  - `check_address_distance` (`POST /platform/checkAddressDistance`)
+- **Stores**
+  - `stores_by_position` (`GET /store/listByPosition`)
+  - `stores_by_position_new` (`GET /store/listByPositionNew`) — supports `distance_km` filter
+  - `stores_by_default` (`GET /store/listByDefault`)
+  - `pinned_stores` (`GET /store/listByPin`)
+  - `store_info` (`GET /store/{store_id}/info`)
+- **Menu / Products**
+  - `menu_version` (`GET /store/{store_id}/onShelfMenuVer`)
+  - `on_shelf_menu` (`GET /store/{store_id}/onShelfMenu`) — decodes schema-indexed columnar menu into typed `MenuCategory`, `MenuProduct`, `MenuAdjust`, `MenuOption`, `MenuBlock`, `MenuCombine`, `MenuGroup`
+  - `product_images` (`GET /store/{store_id}/productImages`)
+  - `product_settings` (`GET /store/{store_id}/productSetting`)
+- **Cart / Orders**
+  - `cart_amount` (`GET /carts/amount`), `cart_list` (`POST /carts/list`)
+  - `create_cart` (`POST /carts/item`), `add_cart_product` (`POST /carts/{order_id}/productItem`), `update_cart_product` (`PUT /carts/{order_id}/productItem/{item_set_uid}`), `delete_cart_product` (`DELETE /carts/{order_id}/productItem/{item_set_uid}`), `delete_cart` (`DELETE /carts/{order_id}`)
+  - `order_list` (`GET /order/list`), `order_info` (`GET /order/{order_id}/info`)
+  - `update_order_info` (`PUT /order/{order_id}/infoCouponFlow`)
+  - `submit_order` (`POST /order/productCouponFlow`)
+  - `start_trade` (`POST /order/{order_id}/startTrade`), `void_trade` (`POST /order/{order_id}/voidTrade`)
+  - `cancel_order` (`PUT /order/{order_id}/cancelTest`)
+
+## Running Tests
+
+```bash
+# Unit tests
+cargo test
+
+# Live public API integration test
+cargo test -- --ignored live_public_store_and_menu_apis --nocapture
+
+# Live login + user info test
+NIDIN_PHONE=09xxxxxxxx NIDIN_PASSWORD=xxxx cargo test -- --ignored live_login_and_user_info --nocapture
+```
