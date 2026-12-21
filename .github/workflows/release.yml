@@ -10,59 +10,69 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build (${{ matrix.target }})
+  build-unix:
+    name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-latest
-            target: aarch64-apple-darwin
-            asset_name: nidin-mcp-macos-arm64
-            archive: tar.gz
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            asset_name: nidin-mcp-macos-x86_64
-            archive: tar.gz
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
           - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            asset_name: nidin-mcp-linux-x86_64
-            archive: tar.gz
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            asset_name: nidin-mcp-windows-x86_64
-            archive: zip
+            targets: x86_64-unknown-linux-gnu
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.targets }}
       - uses: Swatinem/rust-cache@v2
-      - name: Build release binary
-        run: cargo build --release -p nidin-mcp --target ${{ matrix.target }}
-      - name: Package (Unix)
-        if: matrix.archive == 'tar.gz'
+      - name: Build & package
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist
-          tar -czf "dist/${{ matrix.asset_name }}.tar.gz" -C "target/${{ matrix.target }}/release" nidin-mcp
-          shasum -a 256 "dist/${{ matrix.asset_name }}.tar.gz" > "dist/${{ matrix.asset_name }}.tar.gz.sha256"
-      - name: Package (Windows)
-        if: matrix.archive == 'zip'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path "target/${{ matrix.target }}/release/nidin-mcp.exe" -DestinationPath "dist/${{ matrix.asset_name }}.zip" -Force
-          (Get-FileHash "dist/${{ matrix.asset_name }}.zip" -Algorithm SHA256).Hash.ToLower() + "  ${{ matrix.asset_name }}.zip" | Out-File -Encoding ascii "dist/${{ matrix.asset_name }}.zip.sha256"
+          IFS=',' read -ra TARGETS <<< "${{ matrix.targets }}"
+          for target in "${TARGETS[@]}"; do
+            cargo build --release -p nidin-mcp --target "$target"
+            case "$target" in
+              aarch64-apple-darwin) asset="nidin-mcp-macos-arm64" ;;
+              x86_64-apple-darwin) asset="nidin-mcp-macos-x86_64" ;;
+              x86_64-unknown-linux-gnu) asset="nidin-mcp-linux-x86_64" ;;
+              *) asset="nidin-mcp-$target" ;;
+            esac
+            tar -czf "dist/${asset}.tar.gz" -C "target/${target}/release" nidin-mcp
+            shasum -a 256 "dist/${asset}.tar.gz" > "dist/${asset}.tar.gz.sha256"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.asset_name }}
+          name: nidin-mcp-${{ matrix.os }}
+          path: dist/*
+
+  build-windows:
+    name: Build (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Build & package
+        shell: pwsh
+        run: |
+          cargo build --release -p nidin-mcp --target x86_64-pc-windows-msvc
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "target/x86_64-pc-windows-msvc/release/nidin-mcp.exe" -DestinationPath "dist/nidin-mcp-windows-x86_64.zip" -Force
+          (Get-FileHash "dist/nidin-mcp-windows-x86_64.zip" -Algorithm SHA256).Hash.ToLower() + "  nidin-mcp-windows-x86_64.zip" | Out-File -Encoding ascii "dist/nidin-mcp-windows-x86_64.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nidin-mcp-windows-x86_64
           path: dist/*
 
   release:
     name: Publish GitHub Release
-    needs: build
+    needs: [build-unix, build-windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
