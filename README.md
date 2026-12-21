@@ -5,6 +5,27 @@ Rust workspace for Nidin (`https://order.nidin.shop/`) SDK and upcoming MCP serv
 ## Crates
 
 - `crates/nidin-sdk`: Async Rust SDK for Nidin shopper v2 API (`https://loctw-service-api.nidin.shop/shopper/v2`).
+- `crates/nidin-mcp`: Stdio MCP server (`nidin-mcp` binary) exposing Nidin tools with automatic 30-day session persistence (`~/.config/nidin-mcp/session.json` on Unix, `%APPDATA%\nidin-mcp\session.json` on Windows, override via `NIDIN_SESSION_PATH`).
+
+## Building `nidin-mcp`
+
+```bash
+cargo build --release -p nidin-mcp
+```
+
+Cross-platform release binaries for **macOS** (`arm64` / `x86_64`), **Linux** (`x86_64`), and **Windows** (`x86_64`) are built automatically via GitHub Actions (`.github/workflows/ci.yml` and `.github/workflows/release.yml` on `v*` tags).
+
+## MCP Client Configuration
+
+```json
+{
+  "mcpServers": {
+    "nidin": {
+      "command": "/path/to/nidin-mcp"
+    }
+  }
+}
+```
 
 ### Supported APIs
 
