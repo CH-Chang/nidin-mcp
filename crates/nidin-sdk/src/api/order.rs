@@ -76,6 +76,9 @@ impl NidinClient {
         if let Some(way) = query.order_way {
             params.push(("order_way".to_string(), way.to_string()));
         }
+        if let Some(need_pay) = query.is_need_pay {
+            params.push(("is_need_pay".to_string(), need_pay.to_string()));
+        }
         if let Some(ref view) = query.integrate_order_view {
             params.push(("integrate_order_view".to_string(), view.clone()));
         }

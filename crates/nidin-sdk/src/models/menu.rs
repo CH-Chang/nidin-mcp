@@ -35,7 +35,7 @@ pub(crate) struct RawOnShelfMenuResponse {
 
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct RawSchemaSection {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_php_map")]
     pub schema: HashMap<String, usize>,
     #[serde(default, deserialize_with = "deserialize_php_map")]
     pub data: HashMap<String, Vec<Value>>,

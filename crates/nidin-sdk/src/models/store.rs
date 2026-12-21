@@ -78,7 +78,11 @@ impl StorePositionNewQuery {
 
     pub fn with_address(mut self, address: impl Into<String>, src_type: Option<u32>) -> Self {
         self.address = Some(address.into());
-        self.src_type = src_type.or(Some(3));
+        if self.latitude.is_some() && self.longitude.is_some() {
+            self.src_type = src_type.or(Some(3));
+        } else {
+            self.src_type = src_type;
+        }
         self
     }
 

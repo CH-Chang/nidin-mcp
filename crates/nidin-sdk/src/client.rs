@@ -1,21 +1,50 @@
+use std::fs;
+use std::path::Path;
 use std::sync::{Arc, RwLock};
 
-use reqwest::header::{ACCEPT, HeaderMap, HeaderValue, REFERER, USER_AGENT};
-use serde::Serialize;
+use reqwest::header::{
+    ACCEPT, ACCEPT_LANGUAGE, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, ORIGIN, REFERER,
+    USER_AGENT,
+};
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 
 use crate::error::{NidinError, Result};
+use crate::models::auth::ReplaceTokenResponse;
 use crate::models::common::ApiStatus;
 
 pub const DEFAULT_BASE_URL: &str = "https://loctw-service-api.nidin.shop/shopper/v2";
+const DEFAULT_ORIGIN: &str = "https://order.nidin.shop";
 const DEFAULT_REFERER: &str = "https://order.nidin.shop/";
 const DEFAULT_USER_AGENT: &str =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Session {
     pub user_id: u64,
     pub token: String,
+}
+
+impl Session {
+    pub fn load_from_file(path: impl AsRef<Path>) -> Result<Self> {
+        let content = fs::read_to_string(path)?;
+        Ok(serde_json::from_str(&content)?)
+    }
+
+    pub fn save_to_file(&self, path: impl AsRef<Path>) -> Result<()> {
+        let path = path.as_ref();
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let content = serde_json::to_string_pretty(self)?;
+        fs::write(path, content)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -36,8 +65,27 @@ impl NidinClient {
             ACCEPT,
             HeaderValue::from_static("application/json, text/plain, */*"),
         );
+        headers.insert(
+            ACCEPT_LANGUAGE,
+            HeaderValue::from_static("zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7"),
+        );
+        headers.insert(ORIGIN, HeaderValue::from_static(DEFAULT_ORIGIN));
         headers.insert(REFERER, HeaderValue::from_static(DEFAULT_REFERER));
         headers.insert(USER_AGENT, HeaderValue::from_static(DEFAULT_USER_AGENT));
+        headers.insert(
+            HeaderName::from_static("sec-ch-ua"),
+            HeaderValue::from_static(
+                "\"Google Chrome\";v=\"131\", \"Chromium\";v=\"131\", \"Not_A Brand\";v=\"24\"",
+            ),
+        );
+        headers.insert(
+            HeaderName::from_static("sec-ch-ua-mobile"),
+            HeaderValue::from_static("?0"),
+        );
+        headers.insert(
+            HeaderName::from_static("sec-ch-ua-platform"),
+            HeaderValue::from_static("\"macOS\""),
+        );
 
         let http = reqwest::Client::builder()
             .default_headers(headers)
@@ -56,6 +104,10 @@ impl NidinClient {
             user_id,
             token: token.into(),
         });
+    }
+
+    pub fn load_session(&self, session: Session) {
+        self.set_session(session.user_id, session.token);
     }
 
     pub fn clear_session(&self) {
@@ -87,7 +139,13 @@ impl NidinClient {
 
     pub(crate) async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
         let req = self.apply_auth(self.http.get(self.url(path)));
-        self.execute(req).await
+        self.execute(req, true).await
+    }
+
+    pub(crate) async fn get_no_refresh<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
+        let req = self.apply_auth(self.http.get(self.url(path)));
+        let (value, _) = self.execute_once(req).await?;
+        Ok(value)
     }
 
     pub(crate) async fn get_with_query<T: DeserializeOwned, Q: Serialize + ?Sized>(
@@ -96,7 +154,7 @@ impl NidinClient {
         query: &Q,
     ) -> Result<T> {
         let req = self.apply_auth(self.http.get(self.url(path)).query(query));
-        self.execute(req).await
+        self.execute(req, true).await
     }
 
     pub(crate) async fn post_json<T: DeserializeOwned, B: Serialize + ?Sized>(
@@ -105,12 +163,16 @@ impl NidinClient {
         body: &B,
     ) -> Result<T> {
         let req = self.apply_auth(self.http.post(self.url(path)).json(body));
-        self.execute(req).await
+        self.execute(req, true).await
     }
 
     pub(crate) async fn post_empty<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        let req = self.apply_auth(self.http.post(self.url(path)));
-        self.execute(req).await
+        let req = self.apply_auth(
+            self.http
+                .post(self.url(path))
+                .header(CONTENT_TYPE, "application/json"),
+        );
+        self.execute(req, true).await
     }
 
     pub(crate) async fn put_json<T: DeserializeOwned, B: Serialize + ?Sized>(
@@ -119,22 +181,37 @@ impl NidinClient {
         body: &B,
     ) -> Result<T> {
         let req = self.apply_auth(self.http.put(self.url(path)).json(body));
-        self.execute(req).await
+        self.execute(req, true).await
     }
 
     pub(crate) async fn put_empty<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        let req = self.apply_auth(self.http.put(self.url(path)));
-        self.execute(req).await
+        let req = self.apply_auth(
+            self.http
+                .put(self.url(path))
+                .header(CONTENT_TYPE, "application/json"),
+        );
+        self.execute(req, true).await
     }
 
     pub(crate) async fn delete<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
         let req = self.apply_auth(self.http.delete(self.url(path)));
-        self.execute(req).await
+        self.execute(req, true).await
     }
 
-    async fn execute<T: DeserializeOwned>(&self, req: reqwest::RequestBuilder) -> Result<T> {
+    async fn execute_once<T: DeserializeOwned>(
+        &self,
+        req: reqwest::RequestBuilder,
+    ) -> Result<(T, bool)> {
         let resp = req.send().await?;
+        let http_status = resp.status();
         let text = resp.text().await?;
+        if !http_status.is_success() {
+            return Err(NidinError::HttpStatus {
+                status: http_status.as_u16(),
+                body: text.chars().take(500).collect(),
+            });
+        }
+
         let status_check: ApiStatus = serde_json::from_str(&text)?;
         if status_check.status != 200 {
             return Err(NidinError::Api {
@@ -143,6 +220,33 @@ impl NidinClient {
                 description: status_check.description.unwrap_or_default(),
             });
         }
-        Ok(serde_json::from_str(&text)?)
+
+        let needs_replace = status_check.needs_token_replace();
+        Ok((serde_json::from_str(&text)?, needs_replace))
+    }
+
+    async fn execute<T: DeserializeOwned>(
+        &self,
+        req: reqwest::RequestBuilder,
+        allow_token_replace: bool,
+    ) -> Result<T> {
+        let (value, needs_replace) = self.execute_once(req).await?;
+
+        if allow_token_replace
+            && needs_replace
+            && let Some(session) = self.session()
+        {
+            let refresh_req = self.apply_auth(
+                self.http
+                    .get(self.url(&format!("/user/{}/replaceToken", session.user_id))),
+            );
+            if let Ok((replaced, _)) = self.execute_once::<ReplaceTokenResponse>(refresh_req).await
+                && !replaced.token.is_empty()
+            {
+                self.set_session(session.user_id, replaced.token);
+            }
+        }
+
+        Ok(value)
     }
 }

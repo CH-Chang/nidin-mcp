@@ -57,6 +57,10 @@ pub struct UserInfo {
     #[serde(default)]
     pub user_no: Option<String>,
     #[serde(default)]
+    pub dynamic_user_no: Option<String>,
+    #[serde(default)]
+    pub dynamic_user_no_expire_time: Option<String>,
+    #[serde(default)]
     pub is_guest: u8,
     #[serde(default)]
     pub name: Option<String>,
@@ -75,11 +79,67 @@ pub struct UserInfo {
     #[serde(default)]
     pub area_code: Option<u32>,
     #[serde(default)]
+    pub address_short: Option<String>,
+    #[serde(default)]
     pub mugshot_url: Option<String>,
     #[serde(default)]
     pub account_type: Option<u32>,
     #[serde(default)]
+    pub account_need_verify: Option<u8>,
+    #[serde(default)]
+    pub phone_need_verify: Option<u8>,
+    #[serde(default)]
+    pub is_profile_completed: Option<u8>,
+    #[serde(default)]
+    pub is_mandatory_profile_completed: Option<u8>,
+    #[serde(default)]
+    pub has_binding_notify: Option<u8>,
+    #[serde(default)]
+    pub is_phone_mismatch: Option<u8>,
+    #[serde(default)]
+    pub is_account_occupied: Option<u8>,
+    #[serde(default)]
     pub carrier_list: Vec<InvoiceCarrier>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct UpdateUserInfoRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nickname: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phone: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sex: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub birth: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub city_code: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub area_code: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub address_short: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ReplaceTokenResponse {
+    #[serde(default)]
+    pub token: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CarrierListResponse {
+    #[serde(default)]
+    pub list: Vec<InvoiceCarrier>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UnreadTotalResponse {
+    #[serde(default)]
+    pub total: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

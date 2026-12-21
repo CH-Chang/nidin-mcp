@@ -7,8 +7,14 @@ pub enum NidinError {
     #[error("HTTP request failed: {0}")]
     Http(#[from] reqwest::Error),
 
+    #[error("HTTP error status {status}: {body}")]
+    HttpStatus { status: u16, body: String },
+
     #[error("JSON parse error: {0}")]
     Json(#[from] serde_json::Error),
+
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
 
     #[error("Nidin API error (status {status}): {message}")]
     Api {

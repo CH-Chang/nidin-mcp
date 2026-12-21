@@ -5,6 +5,8 @@ use serde_json::Value;
 pub struct CartAmountResponse {
     #[serde(default)]
     pub amount: u64,
+    #[serde(default)]
+    pub voucher_amount: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -38,6 +40,8 @@ pub struct CartProductPayload {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CartProductItem {
     pub product_id: u64,
+    #[serde(rename = "type")]
+    pub product_type: u32,
     pub amount: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub combine_id: Option<u64>,
@@ -48,6 +52,8 @@ pub struct CartProductItem {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub blocks: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub items: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub cup_amount: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sticker_memo: Option<String>,
@@ -55,6 +61,42 @@ pub struct CartProductItem {
     pub remark_memo: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shopper_remark: Option<String>,
+}
+
+impl CartProductItem {
+    pub fn single(product_id: u64, amount: u32) -> Self {
+        Self {
+            product_id,
+            product_type: 1,
+            amount,
+            combine_id: None,
+            options: None,
+            adjusts: None,
+            blocks: None,
+            items: None,
+            cup_amount: None,
+            sticker_memo: None,
+            remark_memo: None,
+            shopper_remark: None,
+        }
+    }
+
+    pub fn combo(product_id: u64, amount: u32, blocks: Value) -> Self {
+        Self {
+            product_id,
+            product_type: 3,
+            amount,
+            combine_id: None,
+            options: None,
+            adjusts: None,
+            blocks: Some(blocks),
+            items: Some(Value::Array(Vec::new())),
+            cup_amount: None,
+            sticker_memo: None,
+            remark_memo: None,
+            shopper_remark: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -167,6 +209,7 @@ pub struct OrderListQuery {
     pub statuses: Vec<u32>,
     pub special_status: Option<u32>,
     pub order_way: Option<u32>,
+    pub is_need_pay: Option<u8>,
     pub integrate_order_view: Option<String>,
 }
 
@@ -225,6 +268,34 @@ pub struct SubmitOrderRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coupon_money: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub point_application: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub point_application_money: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub membership_discount: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub membership_discount_money: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discount_money: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discount_list: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowance_money: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowance_list: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cup_discount_amount: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cup_discount_money: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order_custom_option: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub member_remark: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contact_method_remark: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub src_vendor_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub phone_type: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub order_special_item_setting: Option<Value>,
@@ -255,6 +326,20 @@ impl SubmitOrderRequest {
             shipping_money: None,
             coupon_codes: None,
             coupon_money: None,
+            point_application: None,
+            point_application_money: None,
+            membership_discount: None,
+            membership_discount_money: None,
+            discount_money: None,
+            discount_list: None,
+            allowance_money: None,
+            allowance_list: None,
+            cup_discount_amount: None,
+            cup_discount_money: None,
+            order_custom_option: None,
+            member_remark: None,
+            contact_method_remark: None,
+            src_vendor_code: None,
             phone_type: None,
             order_special_item_setting: None,
         }

@@ -12,6 +12,18 @@ pub struct ApiStatus {
     pub message: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
+    pub token_need_replace: Option<serde_json::Value>,
+}
+
+impl ApiStatus {
+    pub fn needs_token_replace(&self) -> bool {
+        match &self.token_need_replace {
+            Some(serde_json::Value::Bool(b)) => *b,
+            Some(serde_json::Value::Number(n)) => n.as_i64().unwrap_or(0) != 0,
+            _ => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

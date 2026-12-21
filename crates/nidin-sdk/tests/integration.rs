@@ -1,9 +1,11 @@
-use nidin_sdk::NidinClient;
+use nidin_sdk::models::member::{CouponListQuery, MembershipListQuery, PointListQuery};
+use nidin_sdk::models::order::CartProductItem;
 use nidin_sdk::models::platform::SearchBrandRequest;
 use nidin_sdk::models::store::{StorePositionNewQuery, StorePositionQuery};
+use nidin_sdk::{NidinClient, Session};
 
 #[test]
-fn session_management_works() {
+fn session_management_and_serialization_work() {
     let client = NidinClient::new().unwrap();
     assert!(client.session().is_none());
 
@@ -11,6 +13,16 @@ fn session_management_works() {
     let session = client.session().unwrap();
     assert_eq!(session.user_id, 12345);
     assert_eq!(session.token, "test-token");
+
+    let json = serde_json::to_string(&session).unwrap();
+    let restored: Session = serde_json::from_str(&json).unwrap();
+    assert_eq!(restored, session);
+
+    let item = CartProductItem::single(999, 2);
+    let item_val = serde_json::to_value(&item).unwrap();
+    assert_eq!(item_val["type"], 1);
+    assert_eq!(item_val["product_id"], 999);
+    assert_eq!(item_val["amount"], 2);
 
     client.clear_session();
     assert!(client.session().is_none());
@@ -30,8 +42,11 @@ async fn live_public_store_and_menu_apis() {
         .unwrap();
     assert!(!searched.is_empty(), "expected COMEBUY search results");
 
-    let brand_info = client.brand_info("comebuytea").await.unwrap();
+    let brand_info = client.brand_info("comebuytea", None).await.unwrap();
     assert_eq!(brand_info.brand_code, "comebuytea");
+
+    let membership_brands = client.membership_brand_list(None).await.unwrap();
+    assert!(!membership_brands.list.is_empty(), "expected membership brands");
 
     let cities = client.city_area_list().await.unwrap();
     assert!(!cities.is_empty(), "expected non-empty cities");
@@ -104,4 +119,15 @@ async fn live_login_and_user_info() {
     let _fav_stores = client.favorite_stores().await.unwrap();
     let _fav_addrs = client.favorite_addresses().await.unwrap();
     let _ordered_addrs = client.ordered_addresses().await.unwrap();
+    let _carriers = client.favorite_carriers().await.unwrap();
+    let _memberships = client
+        .membership_list(&MembershipListQuery::default())
+        .await
+        .unwrap();
+    let _points = client.point_list(&PointListQuery::default()).await.unwrap();
+    let _coupon_summary = client.coupon_summary(Some("avail")).await.unwrap();
+    let _coupons = client
+        .coupon_list(&CouponListQuery::default())
+        .await
+        .unwrap();
 }

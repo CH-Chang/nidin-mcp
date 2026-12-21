@@ -14,9 +14,12 @@ impl NidinClient {
         Ok(resp.brands)
     }
 
-    pub async fn brand_info(&self, brand_code: &str) -> Result<BrandInfo> {
-        self.get_with_query("/brand/info", &[("brand_code", brand_code)])
-            .await
+    pub async fn brand_info(&self, brand_code: &str, city_code: Option<u32>) -> Result<BrandInfo> {
+        let mut params = vec![("brand_code", brand_code.to_string())];
+        if let Some(code) = city_code {
+            params.push(("city_code", code.to_string()));
+        }
+        self.get_with_query("/brand/info", &params).await
     }
 
     pub async fn search_brands(&self, req: &SearchBrandRequest) -> Result<Vec<BrandSummary>> {

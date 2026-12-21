@@ -8,12 +8,16 @@ Rust workspace for Nidin (`https://order.nidin.shop/`) SDK and upcoming MCP serv
 
 ### Supported APIs
 
-- **Auth / User**
-  - `login_web` / `login_with_phone` (`POST /user/loginWeb`) — automatically stores `MC-API-Token` & `MC-API-User`
-  - `user_info` / `user_info_by_id` (`GET /user/{user_id}/info`)
-  - `favorite_stores` (`GET /user/{user_id}/favorite/store`)
-  - `favorite_addresses` (`GET /user/{user_id}/favorite/address`)
-  - `ordered_addresses` (`GET /user/listOrderedAddress`)
+- **Auth / Profile**
+  - `login_web` / `login_with_phone` (`POST /user/loginWeb`) — automatically stores `MC-API-Token` & `MC-API-User`, supports `Session` JSON persistence & automatic `token_need_replace` refresh (`GET /user/{user_id}/replaceToken`)
+  - `user_info` / `user_info_by_id` (`GET /user/{user_id}/info`), `update_user_info` (`PUT /user/{user_id}/info`)
+  - `favorite_carriers` (`GET /user/{user_id}/favorite/carrier`), `unread_notification_total` (`GET /notification/unReadTotal`)
+  - `favorite_stores`, `add_favorite_store`, `remove_favorite_store` (`GET/PUT/DELETE /user/{user_id}/favorite/store`)
+  - `favorite_addresses` (`GET /user/{user_id}/favorite/address`), `ordered_addresses` (`GET /user/listOrderedAddress`)
+- **Membership / Points / Coupons**
+  - `membership_list` (`GET /user/{user_id}/membership/list`), `membership_detail` (`GET /user/{user_id}/membership/{group_id}`), `membership_score_list`, `store_membership_list`, `membership_brand_list`, `membership_group_detail`
+  - `point_list` (`GET /user/{user_id}/point/list`), `point_history` (`GET /user/{user_id}/point/{point_id}/`), `point_expiration`, `transfer_points`
+  - `coupon_summary`, `voucher_summary`, `coupon_list` (`GET /user/{user_id}/couponShallowList`), `voucher_list`, `claim_code`
 - **Platform / Brands / Location**
   - `brands` (`GET /brands`)
   - `brand_info` (`GET /brand/info`)
