@@ -1,6 +1,8 @@
 # nidin-mcp
 
-Rust workspace for Nidin (`https://order.nidin.shop/`) SDK and upcoming MCP server.
+Unofficial Rust workspace for Nidin (`https://order.nidin.shop/`) SDK and MCP server.
+
+> **免責聲明 / Disclaimer**：本專案為非官方開源工具，使用前請先閱讀 [DISCLAIMER.md](./DISCLAIMER.md)。透過 AI / MCP 執行下單或取消等操作會影響真實門市訂單，請務必開啟人工確認機制並妥善保管本機 session 檔。
 
 ## Crates
 
@@ -79,3 +81,7 @@ cargo test -- --ignored live_public_store_and_menu_apis --nocapture
 # Live login + user info test
 NIDIN_PHONE=09xxxxxxxx NIDIN_PASSWORD=xxxx cargo test -- --ignored live_login_and_user_info --nocapture
 ```
+
+## License
+
+Licensed under the [MIT License](./LICENSE). See [DISCLAIMER.md](./DISCLAIMER.md) for usage risks and legal notices.
