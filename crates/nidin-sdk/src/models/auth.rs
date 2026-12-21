@@ -16,7 +16,7 @@ impl LoginWebRequest {
             login_type: 1,
             account: account.into(),
             password: password.into(),
-            device_id: "NIDINShopperWeb_RustSDK".to_string(),
+            device_id: "NIDINShopperWeb_RustSDK0000001".to_string(),
             identity: "nidinphone".to_string(),
         }
     }

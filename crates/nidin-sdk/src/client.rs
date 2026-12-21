@@ -206,6 +206,13 @@ impl NidinClient {
         let http_status = resp.status();
         let text = resp.text().await?;
         if !http_status.is_success() {
+            if let Ok(api_err) = serde_json::from_str::<ApiStatus>(&text) {
+                return Err(NidinError::Api {
+                    status: api_err.status,
+                    message: api_err.message.unwrap_or_default(),
+                    description: api_err.description.unwrap_or_default(),
+                });
+            }
             return Err(NidinError::HttpStatus {
                 status: http_status.as_u16(),
                 body: text.chars().take(500).collect(),

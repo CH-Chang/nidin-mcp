@@ -121,7 +121,7 @@ impl Default for PointListQuery {
     fn default() -> Self {
         Self {
             page: 1,
-            count: 50,
+            count: 20,
             brand_id: None,
             store_id: None,
         }

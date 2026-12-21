@@ -574,7 +574,7 @@ impl NidinMcpServer {
     ) -> Result<CallToolResult, McpError> {
         let query = PointListQuery {
             page: params.page.unwrap_or(1),
-            count: params.count.unwrap_or(50),
+            count: params.count.unwrap_or(20),
             brand_id: params.brand_id,
             store_id: params.store_id,
         };
