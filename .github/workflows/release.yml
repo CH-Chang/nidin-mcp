@@ -44,6 +44,22 @@ jobs:
             tar -czf "dist/${asset}.tar.gz" -C "target/${target}/release" nidin-mcp
             shasum -a 256 "dist/${asset}.tar.gz" > "dist/${asset}.tar.gz.sha256"
           done
+      - name: Package MCPB
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            mkdir -p target/universal
+            lipo -create -output target/universal/nidin-mcp \
+              target/aarch64-apple-darwin/release/nidin-mcp \
+              target/x86_64-apple-darwin/release/nidin-mcp
+            scripts/pack-mcpb.sh target/universal/nidin-mcp darwin dist/nidin-mcp-macos.mcpb
+          else
+            scripts/pack-mcpb.sh target/x86_64-unknown-linux-gnu/release/nidin-mcp linux dist/nidin-mcp-linux-x86_64.mcpb
+          fi
+          for bundle in dist/*.mcpb; do
+            shasum -a 256 "$bundle" > "$bundle.sha256"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: nidin-mcp-${{ matrix.os }}
@@ -65,6 +81,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path "target/x86_64-pc-windows-msvc/release/nidin-mcp.exe" -DestinationPath "dist/nidin-mcp-windows-x86_64.zip" -Force
           (Get-FileHash "dist/nidin-mcp-windows-x86_64.zip" -Algorithm SHA256).Hash.ToLower() + "  nidin-mcp-windows-x86_64.zip" | Out-File -Encoding ascii "dist/nidin-mcp-windows-x86_64.zip.sha256"
+      - name: Package MCPB
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle=dist/nidin-mcp-windows-x86_64.mcpb
+          scripts/pack-mcpb.sh target/x86_64-pc-windows-msvc/release/nidin-mcp.exe win32 "$bundle"
+          sha256sum "$bundle" > "$bundle.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: nidin-mcp-windows-x86_64

@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "nidin-mcp",
+  "display_name": "你訂 Nidin",
+  "version": "0.0.0",
+  "description": "Search stores, browse menus, manage carts, group buys, orders and payments on Nidin (order.nidin.shop).",
+  "long_description": "Unofficial MCP server for Nidin. Placing, paying for or cancelling orders affects real stores, so review every order before approving it.",
+  "author": {
+    "name": "MCP-tw",
+    "url": "https://github.com/MCP-tw"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MCP-tw/nidin-mcp.git"
+  },
+  "documentation": "https://github.com/MCP-tw/nidin-mcp#readme",
+  "support": "https://github.com/MCP-tw/nidin-mcp/issues",
+  "license": "MIT",
+  "keywords": ["nidin", "food", "ordering", "taiwan"],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/nidin-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/nidin-mcp",
+      "args": []
+    }
+  },
+  "tools_generated": true,
+  "compatibility": {
+    "platforms": []
+  }
+}
