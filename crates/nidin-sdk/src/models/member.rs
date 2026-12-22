@@ -139,6 +139,8 @@ pub struct PointSummary {
     pub amount: f64,
     #[serde(default)]
     pub is_visible: Option<u8>,
+    #[serde(default)]
+    pub is_transferable: Option<u8>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -254,6 +256,8 @@ pub struct CouponListResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VoucherListResponse {
+    #[serde(default)]
+    pub voucher_list: Vec<Value>,
     #[serde(default)]
     pub order_list: Vec<Value>,
     #[serde(default)]

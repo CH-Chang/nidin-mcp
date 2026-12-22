@@ -3,8 +3,8 @@ use std::path::Path;
 use std::sync::{Arc, RwLock};
 
 use reqwest::header::{
-    ACCEPT, ACCEPT_LANGUAGE, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue, ORIGIN, REFERER,
-    USER_AGENT,
+    ACCEPT, ACCEPT_LANGUAGE, CONTENT_LENGTH, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue,
+    ORIGIN, REFERER, USER_AGENT,
 };
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -16,8 +16,7 @@ use crate::models::common::ApiStatus;
 pub const DEFAULT_BASE_URL: &str = "https://loctw-service-api.nidin.shop/shopper/v2";
 const DEFAULT_ORIGIN: &str = "https://order.nidin.shop";
 const DEFAULT_REFERER: &str = "https://order.nidin.shop/";
-const DEFAULT_USER_AGENT: &str =
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const DEFAULT_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Session {
@@ -170,7 +169,8 @@ impl NidinClient {
         let req = self.apply_auth(
             self.http
                 .post(self.url(path))
-                .header(CONTENT_TYPE, "application/json"),
+                .header(CONTENT_TYPE, "application/json")
+                .header(CONTENT_LENGTH, 0),
         );
         self.execute(req, true).await
     }
@@ -188,7 +188,8 @@ impl NidinClient {
         let req = self.apply_auth(
             self.http
                 .put(self.url(path))
-                .header(CONTENT_TYPE, "application/json"),
+                .header(CONTENT_TYPE, "application/json")
+                .header(CONTENT_LENGTH, 0),
         );
         self.execute(req, true).await
     }
@@ -205,8 +206,9 @@ impl NidinClient {
         let resp = req.send().await?;
         let http_status = resp.status();
         let text = resp.text().await?;
+        let text = text.trim_start_matches('\u{feff}');
         if !http_status.is_success() {
-            if let Ok(api_err) = serde_json::from_str::<ApiStatus>(&text) {
+            if let Ok(api_err) = serde_json::from_str::<ApiStatus>(text) {
                 return Err(NidinError::Api {
                     status: api_err.status,
                     message: api_err.message.unwrap_or_default(),
@@ -219,7 +221,12 @@ impl NidinClient {
             });
         }
 
-        let status_check: ApiStatus = serde_json::from_str(&text)?;
+        let Ok(status_check) = serde_json::from_str::<ApiStatus>(text) else {
+            return Err(NidinError::HttpStatus {
+                status: http_status.as_u16(),
+                body: text.chars().take(500).collect(),
+            });
+        };
         if status_check.status != 200 {
             return Err(NidinError::Api {
                 status: status_check.status,
@@ -229,7 +236,7 @@ impl NidinClient {
         }
 
         let needs_replace = status_check.needs_token_replace();
-        Ok((serde_json::from_str(&text)?, needs_replace))
+        Ok((serde_json::from_str(text)?, needs_replace))
     }
 
     async fn execute<T: DeserializeOwned>(

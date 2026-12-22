@@ -1,10 +1,14 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{NidinError, Result};
 use crate::models::common::deserialize_php_map;
+
+const EDGE_PRODUCT: i64 = 1;
+const EDGE_OPTION: i64 = 2;
+const EDGE_ADJUST: i64 = 20;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MenuVersionInfo {
@@ -39,6 +43,8 @@ pub(crate) struct RawSchemaSection {
     pub schema: HashMap<String, usize>,
     #[serde(default, deserialize_with = "deserialize_php_map")]
     pub data: HashMap<String, Vec<Value>>,
+    #[serde(default, deserialize_with = "deserialize_php_map")]
+    pub edge_schema: HashMap<String, usize>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -155,14 +161,33 @@ pub struct MenuOption {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MenuEdge {
+    pub product_id: u64,
+    pub sort: i64,
+    pub price: Option<f64>,
+    pub product_type: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MenuCombine {
     pub combine_id: u64,
     pub name: String,
     pub price: Option<f64>,
     pub price_type: Option<i64>,
     pub is_common: bool,
-    pub edge_list: Value,
+    pub edge_list: Vec<MenuEdge>,
     pub common_list: Value,
+}
+
+impl MenuCombine {
+    pub fn product_price(&self) -> Option<f64> {
+        self.price.or_else(|| {
+            self.edge_list
+                .iter()
+                .filter(|e| e.product_type == EDGE_PRODUCT)
+                .find_map(|e| e.price)
+        })
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -191,6 +216,55 @@ impl OnShelfMenu {
             .product_list
             .iter()
             .filter_map(|id| self.products.get(id))
+            .collect()
+    }
+
+    pub fn product_combines(&self, product: &MenuProduct) -> Vec<&MenuCombine> {
+        product
+            .combine_list
+            .iter()
+            .filter_map(|id| self.combines.get(id))
+            .collect()
+    }
+
+    pub fn combine_options(&self, combine: &MenuCombine) -> Vec<(&MenuOption, Option<f64>)> {
+        let edges = |product_type| {
+            combine
+                .edge_list
+                .iter()
+                .filter(move |e| e.product_type == product_type)
+        };
+        let mut options: Vec<_> = edges(EDGE_OPTION)
+            .filter_map(|e| {
+                let option = self.options.get(&e.product_id)?;
+                Some((option, e.price.or(option.price)))
+            })
+            .collect();
+        let mut seen: HashSet<u64> = options.iter().map(|(o, _)| o.product_id).collect();
+        options.extend(
+            edges(EDGE_ADJUST)
+                .filter_map(|e| self.adjusts.get(&e.product_id))
+                .flat_map(|adj| &adj.option_list)
+                .filter_map(|id| self.options.get(id))
+                .filter(|o| seen.insert(o.product_id))
+                .map(|o| (o, o.price)),
+        );
+        options
+    }
+
+    pub fn product_blocks(&self, product: &MenuProduct) -> Vec<(&MenuBlock, Vec<&MenuProduct>)> {
+        product
+            .block_list
+            .iter()
+            .filter_map(|id| {
+                let block = self.blocks.get(id)?;
+                let products = block
+                    .product_list
+                    .iter()
+                    .filter_map(|id| self.products.get(id))
+                    .collect();
+                Some((block, products))
+            })
             .collect()
     }
 
@@ -438,6 +512,26 @@ impl TryFrom<RawOnShelfMenu> for OnShelfMenu {
                 row,
             };
             let id = r.req_u64("combine_id")?;
+            let mut edge_list = r
+                .get("edge_list")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flat_map(|edges| edges.values())
+                .filter_map(Value::as_array)
+                .map(|row| {
+                    let e = RowReader {
+                        schema: &raw.combine_list_json.edge_schema,
+                        row,
+                    };
+                    Ok(MenuEdge {
+                        product_id: e.req_u64("product_id")?,
+                        sort: e.i64_or("sort", 0),
+                        price: e.opt_f64("price"),
+                        product_type: e.i64_or("product_type", 0),
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            edge_list.sort_by_key(|e| e.sort);
             combines.insert(
                 id,
                 MenuCombine {
@@ -446,7 +540,7 @@ impl TryFrom<RawOnShelfMenu> for OnShelfMenu {
                     price: r.opt_f64("price"),
                     price_type: r.opt_i64("price_type"),
                     is_common: r.bool_or("is_common", false),
-                    edge_list: r.value_or_null("edge_list"),
+                    edge_list,
                     common_list: r.value_or_null("common_list"),
                 },
             );

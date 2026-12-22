@@ -49,10 +49,7 @@ impl NidinClient {
         Ok(resp.list)
     }
 
-    pub async fn check_address_distance(
-        &self,
-        req: &CheckAddressDistanceRequest,
-    ) -> Result<Value> {
+    pub async fn check_address_distance(&self, req: &CheckAddressDistanceRequest) -> Result<Value> {
         self.post_json("/platform/checkAddressDistance", req).await
     }
 }

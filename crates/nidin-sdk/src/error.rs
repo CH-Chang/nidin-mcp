@@ -28,4 +28,7 @@ pub enum NidinError {
 
     #[error("Invalid menu payload: {0}")]
     InvalidMenu(String),
+
+    #[error("Invalid LINE Pay confirm URL: {0}")]
+    InvalidConfirmUrl(String),
 }

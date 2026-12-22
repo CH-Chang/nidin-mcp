@@ -10,13 +10,20 @@ pub struct LoginWebRequest {
     pub identity: String,
 }
 
+fn random_device_id() -> String {
+    let suffix: String = std::iter::repeat_with(fastrand::alphanumeric)
+        .take(14)
+        .collect();
+    format!("NIDINShopperWeb_{suffix}")
+}
+
 impl LoginWebRequest {
     pub fn phone_password(account: impl Into<String>, password: impl Into<String>) -> Self {
         Self {
             login_type: 1,
             account: account.into(),
             password: password.into(),
-            device_id: "NIDINShopperWeb_RustSDK0000001".to_string(),
+            device_id: random_device_id(),
             identity: "nidinphone".to_string(),
         }
     }

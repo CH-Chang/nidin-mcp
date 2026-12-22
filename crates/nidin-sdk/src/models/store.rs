@@ -272,5 +272,27 @@ pub struct StoreInfo {
     #[serde(default)]
     pub delivery_info: Vec<serde_json::Value>,
     #[serde(default)]
+    pub delivery_time_info: serde_json::Value,
+    #[serde(default)]
+    pub trade_types: serde_json::Value,
+    #[serde(default)]
+    pub trade_categories: serde_json::Value,
+    #[serde(default)]
+    pub shipping_fee_info: serde_json::Value,
+    #[serde(default)]
+    pub store_special_item_setting: serde_json::Value,
+    #[serde(default)]
+    pub store_mode: serde_json::Value,
+    #[serde(default)]
+    pub is_invoice_exception: serde_json::Value,
+    #[serde(default)]
+    pub has_invoice_paper: serde_json::Value,
+    #[serde(default)]
+    pub has_invoice_carrier: serde_json::Value,
+    #[serde(default)]
+    pub has_invoice_npoban: serde_json::Value,
+    #[serde(default)]
+    pub distance_service_model: serde_json::Value,
+    #[serde(default)]
     pub meal_tag_info: Vec<MealTag>,
 }

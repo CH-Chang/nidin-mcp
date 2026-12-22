@@ -120,10 +120,12 @@ where
         Float(f64),
     }
 
-    Ok(Option::<StringOrNum>::deserialize(deserializer)?.map(|v| match v {
-        StringOrNum::String(s) => s,
-        StringOrNum::Int(n) => n.to_string(),
-        StringOrNum::Uint(n) => n.to_string(),
-        StringOrNum::Float(n) => n.to_string(),
-    }))
+    Ok(
+        Option::<StringOrNum>::deserialize(deserializer)?.map(|v| match v {
+            StringOrNum::String(s) => s,
+            StringOrNum::Int(n) => n.to_string(),
+            StringOrNum::Uint(n) => n.to_string(),
+            StringOrNum::Float(n) => n.to_string(),
+        }),
+    )
 }

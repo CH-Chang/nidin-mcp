@@ -11,7 +11,8 @@ impl NidinClient {
     }
 
     pub async fn on_shelf_menu(&self, store_id: u64) -> Result<OnShelfMenu> {
-        let raw: RawOnShelfMenuResponse = self.get(&format!("/store/{store_id}/onShelfMenu")).await?;
+        let raw: RawOnShelfMenuResponse =
+            self.get(&format!("/store/{store_id}/onShelfMenu")).await?;
         OnShelfMenu::try_from(raw.menu)
     }
 

@@ -25,10 +25,7 @@ impl NidinClient {
         count: u32,
         brand_code: Option<&str>,
     ) -> Result<StoreListResponse> {
-        let mut params = vec![
-            ("page", page.to_string()),
-            ("count", count.to_string()),
-        ];
+        let mut params = vec![("page", page.to_string()), ("count", count.to_string())];
         if let Some(code) = brand_code {
             params.push(("brand_code", code.to_string()));
         }

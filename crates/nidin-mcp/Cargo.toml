@@ -11,8 +11,11 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"
+base64 = "0.23"
 dirs = "6"
+image = { version = "0.25", default-features = false, features = ["png"] }
 nidin-sdk = { path = "../nidin-sdk" }
+qrcode = { version = "0.15", default-features = false, features = ["image"] }
 rmcp = { version = "3.16", features = ["server", "macros", "transport-io"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

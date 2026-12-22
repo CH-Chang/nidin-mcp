@@ -16,11 +16,8 @@ impl NidinClient {
         query: &MembershipListQuery,
     ) -> Result<MembershipListResponse> {
         let session = self.require_session()?;
-        self.get_with_query(
-            &format!("/user/{}/membership/list", session.user_id),
-            query,
-        )
-        .await
+        self.get_with_query(&format!("/user/{}/membership/list", session.user_id), query)
+            .await
     }
 
     pub async fn membership_detail(

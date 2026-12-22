@@ -4,8 +4,9 @@ use crate::client::NidinClient;
 use crate::error::Result;
 use crate::models::order::{
     AddCartProductRequest, CartAmountResponse, CartListRequest, CartListResponse,
-    CreateCartRequest, CreateCartResponse, OrderInfoResponse, OrderListQuery, OrderListResponse,
-    StartTradeRequest, StartTradeResponse, SubmitOrderRequest, UpdateCartProductRequest,
+    CheckTradeResponse, CreateCartRequest, CreateCartResponse, OrderInfoResponse, OrderListQuery,
+    OrderListResponse, StartTradeRequest, StartTradeResponse, SubmitOrderRequest,
+    UpdateCartProductRequest,
 };
 
 impl NidinClient {
@@ -108,6 +109,12 @@ impl NidinClient {
     ) -> Result<StartTradeResponse> {
         let _ = self.require_session()?;
         self.post_json(&format!("/order/{order_id}/startTrade"), req)
+            .await
+    }
+
+    pub async fn check_trade(&self, order_id: u64, trade_no: &str) -> Result<CheckTradeResponse> {
+        let _ = self.require_session()?;
+        self.get(&format!("/order/{order_id}/checkTrade/{trade_no}"))
             .await
     }
 

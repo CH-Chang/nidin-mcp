@@ -24,6 +24,15 @@ impl NidinClient {
         self.login_web(&req).await
     }
 
+    pub async fn logout_web(&self) -> Result<Value> {
+        let session = self.require_session()?;
+        let result = self
+            .post_empty(&format!("/user/{}/logoutWeb", session.user_id))
+            .await;
+        self.clear_session();
+        result
+    }
+
     pub async fn replace_token(&self) -> Result<String> {
         let session = self.require_session()?;
         let resp: ReplaceTokenResponse = self
