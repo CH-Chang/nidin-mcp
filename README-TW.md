@@ -38,7 +38,7 @@
 - **揪團**
   - `convert_to_group_buy`、`group_buy_brief`、`group_buy_info`、`update_group_buying_status`
 
-各端點的驗證狀態請見 [API 端點與驗證狀態](./docs/API-TW.md)。
+MCP 工具請見 [MCP 工具列表](./docs/TOOLS-TW.md)，各端點的驗證狀態請見 [API 端點與驗證狀態](./docs/API-TW.md)。
 
 ## 建置與預編譯執行檔
 
